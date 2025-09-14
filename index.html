@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Retropropagación - Versión GIF</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .container {
+            width: 900px;
+            height: 600px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+            position: relative;
+            overflow: hidden;
+        }
+
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin: 0 0 20px 0;
+            font-size: 2.2em;
+        }
+
+        .network-container {
+            position: relative;
+            height: 400px;
+            background: #f8f9fa;
+            border-radius: 15px;
+            border: 3px solid #e9ecef;
+            margin: 20px 0;
+        }
+
+        .layer {
+            position: absolute;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+            height: 100%;
+            padding: 30px 0;
+        }
+
+        .input-layer { left: 80px; }
+        .hidden-layer { left: 350px; }
+        .output-layer { left: 620px; }
+
+        .neuron {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, #3498db, #2980b9);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 16px;
+            margin: 8px;
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.3);
+            transition: all 0.8s ease;
+            border: 3px solid white;
+        }
+
+        .neuron.error {
+            background: linear-gradient(45deg, #e74c3c, #c0392b);
+            transform: scale(1.15);
+            border-color: #fff;
+            box-shadow: 0 0 20px rgba(231, 76, 60, 0.6);
+        }
+
+        .neuron.adjusting {
+            background: linear-gradient(45deg, #f39c12, #e67e22);
+            transform: scale(1.1);
+            border-color: #fff;
+            box-shadow: 0 0 15px rgba(243, 156, 18, 0.6);
+        }
+
+        .connection {
+            position: absolute;
+            height: 3px;
+            background: #34495e;
+            transform-origin: left center;
+            transition: all 0.8s ease;
+            z-index: 1;
+            border-radius: 2px;
+        }
+
+        .connection.error-flow {
+            background: #e74c3c;
+            height: 6px;
+            box-shadow: 0 0 8px rgba(231, 76, 60, 0.8);
+        }
+
+        .arrow {
+            position: absolute;
+            width: 0;
+            height: 0;
+            border-left: 12px solid;
+            border-top: 8px solid transparent;
+            border-bottom: 8px solid transparent;
+            z-index: 2;
+            transition: all 0.8s ease;
+        }
+
+        .arrow.forward {
+            border-left-color: #34495e;
+        }
+
+        .arrow.backward {
+            border-left-color: #e74c3c;
+            transform: rotate(180deg);
+            filter: drop-shadow(0 0 4px rgba(231, 76, 60, 0.8));
+        }
+
+        .phase-indicator {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.85);
+            color: white;
+            padding: 12px 25px;
+            border-radius: 25px;
+            font-weight: bold;
+            font-size: 16px;
+            text-align: center;
+            min-width: 300px;
+        }
+
+        .explanation {
+            background: linear-gradient(135deg, #74b9ff, #0984e3);
+            color: white;
+            padding: 15px;
+            border-radius: 12px;
+            font-size: 14px;
+            text-align: center;
+            margin-top: 15px;
+        }
+
+        /* Animación automática infinita */
+        .auto-animate {
+            animation: backprop-cycle 12s infinite;
+        }
+
+        @keyframes backprop-cycle {
+            /* Estado inicial */
+            0% { 
+                background: linear-gradient(45deg, #3498db, #2980b9);
+                transform: scale(1);
+            }
+            
+            /* Fase error (25% del tiempo) */
+            25% { 
+                background: linear-gradient(45deg, #e74c3c, #c0392b);
+                transform: scale(1.15);
+            }
+            
+            /* Mantener error */
+            50% { 
+                background: linear-gradient(45deg, #e74c3c, #c0392b);
+                transform: scale(1.15);
+            }
+            
+            /* Fase ajuste */
+            75% { 
+                background: linear-gradient(45deg, #f39c12, #e67e22);
+                transform: scale(1.1);
+            }
+            
+            /* Volver al estado inicial */
+            100% { 
+                background: linear-gradient(45deg, #3498db, #2980b9);
+                transform: scale(1);
+            }
+        }
+
+        .connection-animate {
+            animation: connection-flow 12s infinite;
+        }
+
+        @keyframes connection-flow {
+            0%, 24% {
+                background: #34495e;
+                height: 3px;
+            }
+            25%, 74% {
+                background: #e74c3c;
+                height: 6px;
+                box-shadow: 0 0 8px rgba(231, 76, 60, 0.8);
+            }
+            75%, 100% {
+                background: #f39c12;
+                height: 4px;
+                box-shadow: 0 0 6px rgba(243, 156, 18, 0.6);
+            }
+        }
+
+        .arrow-animate {
+            animation: arrow-flow 12s infinite;
+        }
+
+        @keyframes arrow-flow {
+            0%, 24% {
+                border-left-color: #34495e;
+                transform: rotate(0deg);
+            }
+            25%, 74% {
+                border-left-color: #e74c3c;
+                transform: rotate(180deg);
+                filter: drop-shadow(0 0 4px rgba(231, 76, 60, 0.8));
+            }
+            75%, 100% {
+                border-left-color: #f39c12;
+                transform: rotate(180deg);
+                filter: drop-shadow(0 0 4px rgba(243, 156, 18, 0.6));
+            }
+        }
+
+        .phase-animate {
+            animation: phase-text 12s infinite;
+        }
+
+        @keyframes phase-text {
+            0%, 24% { content: "1. Red neuronal normal"; }
+            25%, 49% { content: "2. Error detectado - fluye hacia atrás"; }
+            50%, 74% { content: "3. Error se propaga por toda la red"; }
+            75%, 100% { content: "4. Ajustando pesos (Regla de la Cadena)"; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧠 Retropropagación</h1>
+        
+        <div class="network-container">
+            <div class="phase-indicator" id="phaseIndicator">Propagación del error hacia atrás</div>
+            
+            <!-- Capa de entrada -->
+            <div class="layer input-layer">
+                <div class="neuron auto-animate">X₁</div>
+                <div class="neuron auto-animate">X₂</div>
+                <div class="neuron auto-animate">X₃</div>
+            </div>
+
+            <!-- Capa oculta -->
+            <div class="layer hidden-layer">
+                <div class="neuron auto-animate">H₁</div>
+                <div class="neuron auto-animate">H₂</div>
+                <div class="neuron auto-animate">H₃</div>
+            </div>
+
+            <!-- Capa de salida -->
+            <div class="layer output-layer">
+                <div class="neuron auto-animate">Y</div>
+            </div>
+        </div>
+
+        <div class="explanation">
+            <strong>📚 Analogía del Equipo:</strong> Como un equipo recibiendo retroalimentación - cada jugador (neurona) corrige su parte según cuánto contribuyó al error final. Se usa la regla de la cadena para calcular los ajustes exactos.
+        </div>
+    </div>
+
+    <script>
+        let connections = [];
+        let arrows = [];
+
+        function initializeNetwork() {
+            const container = document.querySelector('.network-container');
+            
+            // Crear conexiones entre capas
+            const inputNeurons = document.querySelectorAll('.input-layer .neuron');
+            const hiddenNeurons = document.querySelectorAll('.hidden-layer .neuron');
+            const outputNeurons = document.querySelectorAll('.output-layer .neuron');
+
+            // Conexiones input -> hidden
+            inputNeurons.forEach(inputNeuron => {
+                hiddenNeurons.forEach(hiddenNeuron => {
+                    createConnection(inputNeuron, hiddenNeuron, container);
+                });
+            });
+
+            // Conexiones hidden -> output
+            hiddenNeurons.forEach(hiddenNeuron => {
+                outputNeurons.forEach(outputNeuron => {
+                    createConnection(hiddenNeuron, outputNeuron, container);
+                });
+            });
+
+            // Actualizar texto de fase
+            updatePhaseText();
+        }
+
+        function createConnection(fromElement, toElement, container) {
+            const fromRect = fromElement.getBoundingClientRect();
+            const toRect = toElement.getBoundingClientRect();
+            const containerRect = container.getBoundingClientRect();
+
+            const fromX = fromRect.left + fromRect.width/2 - containerRect.left;
+            const fromY = fromRect.top + fromRect.height/2 - containerRect.top;
+            const toX = toRect.left + toRect.width/2 - containerRect.left;
+            const toY = toRect.top + toRect.height/2 - containerRect.top;
+
+            const distance = Math.sqrt((toX - fromX)**2 + (toY - fromY)**2);
+            const angle = Math.atan2(toY - fromY, toX - fromX) * 180 / Math.PI;
+
+            const connection = document.createElement('div');
+            connection.className = 'connection connection-animate';
+            connection.style.left = fromX + 'px';
+            connection.style.top = fromY + 'px';
+            connection.style.width = distance + 'px';
+            connection.style.transform = `rotate(${angle}deg)`;
+            
+            const arrow = document.createElement('div');
+            arrow.className = 'arrow arrow-animate';
+            arrow.style.left = (fromX + distance - 12) + 'px';
+            arrow.style.top = (fromY - 4) + 'px';
+            arrow.style.transform = `rotate(${angle}deg)`;
+
+            container.appendChild(connection);
+            container.appendChild(arrow);
+            
+            connections.push(connection);
+            arrows.push(arrow);
+        }
+
+        function updatePhaseText() {
+            const phaseIndicator = document.getElementById('phaseIndicator');
+            const phases = [
+                "1. Red neuronal normal",
+                "2. Error detectado - fluye hacia atrás", 
+                "3. Error se propaga por toda la red",
+                "4. Ajustando pesos (Regla de la Cadena)"
+            ];
+            
+            let currentPhase = 0;
+            setInterval(() => {
+                phaseIndicator.textContent = phases[currentPhase];
+                currentPhase = (currentPhase + 1) % phases.length;
+            }, 3000); // Cambia cada 3 segundos
+        }
+
+        // Inicializar cuando carga la página
+        window.onload = function() {
+            setTimeout(() => {
+                initializeNetwork();
+            }, 100);
+        };
+    </script>
+</body>
+</html>
